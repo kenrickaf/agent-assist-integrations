@@ -242,7 +242,7 @@ resource "google_cloud_run_v2_service" "ui_connector" {
   }
 
   depends_on = [
-    google_project_iam_member.connector_service_account,
+    google_project_iam_binding.connector_service_account,
     google_secret_manager_secret_version.default,
     google_secret_manager_secret_version.redis_ca_cert,
     google_secret_manager_secret_iam_member.connector_redis_ca_cert_accessor,
@@ -334,7 +334,7 @@ resource "google_cloud_run_v2_service" "cloud_pubsub_interceptor" {
   }
 
   depends_on = [
-    google_project_iam_member.interceptor_service_account,
+    google_project_iam_binding.interceptor_service_account,
     google_secret_manager_secret_version.redis_ca_cert,
     google_secret_manager_secret_iam_member.interceptor_redis_ca_cert_accessor,
   ]
