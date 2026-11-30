@@ -32,3 +32,10 @@ for the whole call. When running on Cloud Run:
   open.
 * Size `--min-instances` / `--max-instances` from the expected number of
   concurrent calls divided by the concurrency, and load test at peak.
+
+## Redis TLS (Progressive Enhancement)
+
+Memorystore for Redis in-transit encryption (TLS 1.2+) is opt-in and disabled by default (`REDIS_TLS_ENABLED=false`). When enabled (`REDIS_TLS_ENABLED=true`):
+* `REDISPORT` must point to the Memorystore TLS port (`6378`), and the Memorystore instance must be created with `--transit-encryption-mode=SERVER_AUTHENTICATION`.
+* Mount the Memorystore Server CA PEM bundle from Secret Manager at `REDIS_CA_CERT_PATH` (default `/secret/redis/redis_ca_cert.pem`), or supply it via `REDIS_CA_CERT_PEM`.
+* `deploy.sh` automates Secret Manager mounting and env vars when `REDIS_TLS_ENABLED=true` and `REDIS_CA_CERT_SECRET_NAME` are set in `.env`.

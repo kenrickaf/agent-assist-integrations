@@ -12,13 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import unittest
-import json
 import base64
-from unittest.mock import Mock, patch, MagicMock
 import datetime
+import json
 import os
+import ssl
 import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch, MagicMock
 
 os.environ.setdefault('LOGGING_FILE', '/tmp/test.log')
 sys.path.append(os.path.dirname(os.path.realpath(__file__)))
@@ -31,7 +33,7 @@ if 'redis' not in sys.modules:
         sys.modules['redis'] = mock_redis
 
 import main
-from main import app
+from main import app, get_redis_tls_kwargs
 
 SERVER_ID = 'SERVER_001'
 CONVERSATION_ID = 'fake-conversation-001'
@@ -142,6 +144,47 @@ class TestInterceptorAPI(unittest.TestCase):
         self.assertFalse(MockDateTime.called)
         # Ack messeages to avoid unnecessary retry.
         self.assertEqual(response.status_code, 204)
+
+    def test_get_redis_tls_kwargs_progressive_upgrade(self):
+        """Verifies Redis TLS is opt-in and enforces TLS 1.2+ with CA."""
+        self.assertEqual(
+            get_redis_tls_kwargs(False, '/secret/redis/redis_ca_cert.pem', ''),
+            {},
+        )
+
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.pem') as ca_file:
+            ca_file.write(
+                '-----BEGIN CERTIFICATE-----\nFAKE\n-----END CERTIFICATE-----\n'
+            )
+            ca_file.flush()
+            self.assertEqual(
+                get_redis_tls_kwargs(True, ca_file.name, ''),
+                {
+                    'ssl': True,
+                    'ssl_cert_reqs': 'required',
+                    'ssl_min_version': ssl.TLSVersion.TLSv1_2,
+                    'ssl_ca_certs': ca_file.name,
+                },
+            )
+
+        self.assertEqual(
+            get_redis_tls_kwargs(
+                True,
+                '/nonexistent/redis_ca_cert.pem',
+                ('-----BEGIN CERTIFICATE-----\\nFAKE\\n'
+                 '-----END CERTIFICATE-----'),
+            ),
+            {
+                'ssl': True,
+                'ssl_cert_reqs': 'required',
+                'ssl_min_version': ssl.TLSVersion.TLSv1_2,
+                'ssl_ca_data': ('-----BEGIN CERTIFICATE-----\nFAKE\n'
+                                '-----END CERTIFICATE-----'),
+            },
+        )
+
+        with self.assertRaises(ValueError):
+            get_redis_tls_kwargs(True, '/nonexistent/redis_ca_cert.pem', '')
 
 
 if __name__ == '__main__':

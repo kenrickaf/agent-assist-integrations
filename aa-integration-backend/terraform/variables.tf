@@ -82,6 +82,18 @@ variable "redis_instance_id" {
   default = "aa-integration-redis"
 }
 
+variable "redis_tls_enabled" {
+  description = "Progressive upgrade: set true to enable Memorystore Redis TLS 1.2+ (SERVER_AUTHENTICATION) at instance creation time."
+  type        = bool
+  default     = false
+}
+
+variable "redis_ca_cert_secret_name" {
+  description = "Secret Manager secret ID storing the Memorystore Redis Server CA PEM bundle when redis_tls_enabled is true."
+  type        = string
+  default     = "aa-integration-redis-ca-cert"
+}
+
 # Configurations for Cloud Run services.
 variable "connector_service_account_name" {
   default = "ui-connector"
