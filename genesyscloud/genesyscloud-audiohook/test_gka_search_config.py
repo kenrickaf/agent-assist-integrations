@@ -304,6 +304,20 @@ class TestGkaSearchConfig(unittest.TestCase):
         )
         self.assertNotIn('boostSpecs', payload)
 
+    def test_build_gka_search_context_references_reuses_explicit_datastore_names(self):
+        explicit_uris = [
+            'projects/999/locations/global/collections/default_collection/dataStores/precomputed-ds'
+        ]
+        with patch.object(audiohook_blueprint, 'build_datastore_names') as mock_build_ds:
+            _, refs = audiohook_blueprint.build_gka_search_context_references(
+                'Support',
+                language_code='en-US',
+                datastore_names=explicit_uris,
+            )
+        mock_build_ds.assert_not_called()
+        payload = json.loads(refs['gka_search_config'].context_contents[0].content)
+        self.assertEqual(payload['filterSpecs'][0]['dataStores'], explicit_uris)
+
     def test_process_open_conversation_wires_profile_language_and_skips_blank_datastore(self):
         audiohook_blueprint.config.datastore_id = 'sample-kb-datastore'
         audiohook_blueprint.config.datastore_location = None
@@ -325,6 +339,11 @@ class TestGkaSearchConfig(unittest.TestCase):
 
         with patch.object(audiohook_blueprint, 'NotFound', _FakeNotFound), \
              patch.object(audiohook_blueprint, 'store_conversation_mapping'), \
+             patch.object(
+                 audiohook_blueprint,
+                 'build_datastore_names',
+                 wraps=audiohook_blueprint.build_datastore_names,
+             ) as mock_build_ds, \
              patch.object(audiohook_blueprint, 'Thread') as mock_thread:
             mock_thread.return_value = MagicMock()
             audiohook_blueprint.process_open_conversation_message(
@@ -337,10 +356,22 @@ class TestGkaSearchConfig(unittest.TestCase):
                 audiohook=MagicMock(create_opened_message=lambda: {'type': 'opened'}),
             )
 
+        # Verify build_datastore_names was only evaluated once and reused
+        mock_build_ds.assert_called_once()
         # Verify ingest_context_references received ja-JP and dual URIs
         mock_api.ingest_context_references.assert_called_once()
         _, ctx_refs = mock_api.ingest_context_references.call_args[0]
         self.assertEqual(ctx_refs['gka_search_config'].language_code, 'ja-JP')
+        ingested_payload = json.loads(
+            ctx_refs['gka_search_config'].context_contents[0].content
+        )
+        self.assertEqual(
+            ingested_payload['filterSpecs'][0]['dataStores'],
+            [
+                'projects/123456789012/locations/global/collections/default_collection/dataStores/sample-kb-datastore',
+                'projects/my-gcp-project/locations/global/collections/default_collection/dataStores/sample-kb-datastore',
+            ],
+        )
         # Verify Message #0 analyze_text_content also received ja-JP
         mock_api.analyze_text_content.assert_called_once()
         self.assertEqual(mock_api.analyze_text_content.call_args[1]['language_code'], 'ja-JP')

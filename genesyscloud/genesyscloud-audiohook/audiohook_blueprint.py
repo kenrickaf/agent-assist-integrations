@@ -194,6 +194,7 @@ def build_datastore_name() -> str:
 def build_gka_search_context_references(
     lob: str,
     language_code: Optional[str] = None,
+    datastore_names: Optional[list[str]] = None,
 ) -> tuple[str, dict]:
     """Builds the gka_search_config context reference that filters the shared
     PGKA data store by lob. Returns (lob_filter, context_references).
@@ -204,10 +205,15 @@ def build_gka_search_context_references(
         if isinstance(language_code, str) and language_code.strip()
         else (config.language_code or "").strip()
     )
+    resolved_datastore_names = (
+        list(datastore_names)
+        if datastore_names is not None
+        else build_datastore_names()
+    )
     search_config = {
         "filterSpecs": [
             {
-                "dataStores": build_datastore_names(),
+                "dataStores": resolved_datastore_names,
                 "filter": lob_filter,
             }
         ]
@@ -286,7 +292,8 @@ def process_open_conversation_message(
     store_conversation_mapping(conversation_id, conversation_name)
 
     if is_new_conversation and config.datastore_id and str(config.datastore_id).strip():
-        if not build_datastore_names():
+        datastore_names = build_datastore_names()
+        if not datastore_names:
             logging.warning(
                 "Skipping gka_search_config ingestion for %s: no valid data store URIs resolved from DATASTORE_ID=%r",
                 repr(conversation_name),
@@ -294,7 +301,9 @@ def process_open_conversation_message(
             )
         else:
             lob_filter, context_references = build_gka_search_context_references(
-                lob, language_code=effective_language_code
+                lob,
+                language_code=effective_language_code,
+                datastore_names=datastore_names,
             )
             res_ingest = dialogflow_api.ingest_context_references(
                 conversation_name, context_references

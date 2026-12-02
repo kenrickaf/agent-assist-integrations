@@ -165,18 +165,11 @@ fi
 if [[ "${GCP_PROJECT_NUMBER:-}" =~ ^[0-9]+$ ]]; then
   GKA_RUN_ARGS+=(--set-env-vars "GCP_PROJECT_NUMBER=${GCP_PROJECT_NUMBER}")
 fi
-if [[ -n "${DATASTORE_ID:-}" ]]; then
-  GKA_RUN_ARGS+=(--set-env-vars "DATASTORE_ID=${DATASTORE_ID}")
-fi
-if [[ -n "${DATASTORE_LOCATION:-}" ]]; then
-  GKA_RUN_ARGS+=(--set-env-vars "DATASTORE_LOCATION=${DATASTORE_LOCATION}")
-fi
-if [[ -n "${LANGUAGE_CODE:-}" ]]; then
-  GKA_RUN_ARGS+=(--set-env-vars "LANGUAGE_CODE=${LANGUAGE_CODE}")
-fi
-if [[ -n "${DEFAULT_LOB:-}" ]]; then
-  GKA_RUN_ARGS+=(--set-env-vars "DEFAULT_LOB=${DEFAULT_LOB}")
-fi
+for var in DATASTORE_ID DATASTORE_LOCATION LANGUAGE_CODE DEFAULT_LOB; do
+  if [[ -n "${!var:-}" ]]; then
+    GKA_RUN_ARGS+=(--set-env-vars "^~^${var}=${!var}")
+  fi
+done
 
 # Cloud Run settings for long-lived Audiohook websockets:
 # --timeout 3600: Cloud Run request timeout (maximum). Each call is one
