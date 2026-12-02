@@ -30,6 +30,11 @@ os.environ.setdefault('GCP_PROJECT_ID', 'fake-project')
 os.environ.setdefault('UI_CONNECTOR', 'https://fake-ui-connector')
 os.environ.setdefault('REDISHOST', 'localhost')
 os.environ.setdefault('REDISPORT', '6379')
+os.environ.setdefault(
+    'REDIS_CA_CERT_PEM',
+    '-----BEGIN CERTIFICATE-----\nFAKE\n-----END CERTIFICATE-----',
+)
+os.environ.setdefault('REDIS_PASSWORD', 'fake_redis_password')
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 
